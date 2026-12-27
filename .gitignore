@@ -1,0 +1,19 @@
+# Kernel build artifacts
+*.o
+*.ko
+*.ko.zst
+*.ko.xz
+*.ko.gz
+*.mod
+*.mod.c
+*.mod.o
+*.symvers
+*.order
+.*.cmd
+.tmp_versions/
+modules.order
+Module.symvers
+
+# Python cache
+__pycache__/
+*.pyc

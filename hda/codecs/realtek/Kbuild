@@ -1,0 +1,5 @@
+# Out-of-tree build of snd-hda-codec-alc269 against the running kernel.
+# Sources copied from Ubuntu linux-source-7.0.0 7.0.0-48.48.
+ccflags-y += -I$(src)/../../common
+obj-m += snd-hda-codec-alc269.o
+snd-hda-codec-alc269-y := alc269.o

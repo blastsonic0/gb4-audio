@@ -1,0 +1,2 @@
+ccflags-y += -I$(src)/../hda/codecs -I$(src)/../hda/codecs/side-codecs -I$(src)/../hda/common
+obj-m += gb4-max98390.o gb4-max98390-smi.o

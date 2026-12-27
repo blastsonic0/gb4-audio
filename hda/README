@@ -1,0 +1,4 @@
+Unmodified Ubuntu linux-source-7.0.0 7.0.0-48.48 HDA files, GPL-2.0,
+copyright as stated in each file. The additional Kbuild is local.
+gb4.patch is the 144d:ca07 change from gb4-audio commit ce51903
+relative to 54d6a16. It is applied only in the DKMS build directory.

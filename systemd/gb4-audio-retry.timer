@@ -1,0 +1,8 @@
+[Unit]
+Description=Retry unavailable Galaxy Book audio sources after offline upgrade
+ConditionPathExists=/var/lib/gb4-audio/retry-%v
+ConditionPathExistsGlob=!/lib/modules/%v/updates/dkms/gb4-max98390.ko*
+
+[Timer]
+OnBootSec=2min
+AccuracySec=15s

@@ -1,0 +1,88 @@
+diff --git hda/codecs/realtek/alc269.c hda/codecs/realtek/alc269.c
+index 081482d..5321c2e 100644
+--- hda/codecs/realtek/alc269.c
++++ hda/codecs/realtek/alc269.c
+@@ -3279,6 +3279,48 @@ static void cs35l41_fixup_spi_four(struct hda_codec *codec, const struct hda_fix
+ 	comp_generic_fixup(codec, action, "spi", "CSC3551", "-%s:00-cs35l41-hda.%d", 4);
+ }
+ 
++/*
++ * Samsung Galaxy Book4 Pro and similar: four MAX98390 amps on the CPU I2C bus,
++ * fed over I2S by the ALC298. Slot 0 carries DAC 0x03 channel 0; slot 1 is fed
++ * by converter 0x06, which the generic parser leaves unassigned. Attach 0x06
++ * to the speaker stream with channel offset 1 so the right amps get data.
++ */
++#define ALC298_I2S_SLOT1_CVT	0x06
++
++static void alc298_samsung_max98390_playback_hook(struct hda_pcm_stream *hinfo,
++						  struct hda_codec *codec,
++						  struct snd_pcm_substream *sub,
++						  int action)
++{
++	struct alc_spec *spec = codec->spec;
++	hda_nid_t dac = spec->gen.multiout.dac_nids[0];
++	unsigned int conv, format;
++
++	switch (action) {
++	case HDA_GEN_PCM_ACT_PREPARE:
++		conv = snd_hda_codec_read(codec, dac, 0, AC_VERB_GET_CONV, 0);
++		format = snd_hda_codec_read(codec, dac, 0, AC_VERB_GET_STREAM_FORMAT, 0);
++		snd_hda_codec_setup_stream(codec, ALC298_I2S_SLOT1_CVT,
++					   (conv >> 4) & 0xf, 1, format);
++		break;
++	case HDA_GEN_PCM_ACT_CLEANUP:
++		snd_hda_codec_cleanup_stream(codec, ALC298_I2S_SLOT1_CVT);
++		break;
++	}
++
++	hda_component_manager_playback_hook(&spec->comps, action);
++}
++
++static void alc298_fixup_samsung_max98390_4_amps(struct hda_codec *codec,
++						 const struct hda_fixup *fix, int action)
++{
++	struct alc_spec *spec = codec->spec;
++
++	comp_generic_fixup(codec, action, "i2c", "MAX98390", "-%s:00-max98390-hda.%d", 4);
++	if (action == HDA_FIXUP_ACT_PRE_PROBE)
++		spec->gen.pcm_playback_hook = alc298_samsung_max98390_playback_hook;
++}
++
+ static void alc287_fixup_legion_16achg6_speakers(struct hda_codec *cdc, const struct hda_fixup *fix,
+ 						 int action)
+ {
+@@ -4057,6 +4099,7 @@ enum {
+ 	ALC298_FIXUP_SAMSUNG_AMP,
+ 	ALC298_FIXUP_SAMSUNG_AMP_V2_2_AMPS,
+ 	ALC298_FIXUP_SAMSUNG_AMP_V2_4_AMPS,
++	ALC298_FIXUP_SAMSUNG_MAX98390_4_AMPS,
+ 	ALC298_FIXUP_LG_GRAM_STYLE_14,
+ 	ALC298_FIXUP_SAMSUNG_HEADPHONE_VERY_QUIET,
+ 	ALC256_FIXUP_SAMSUNG_HEADPHONE_VERY_QUIET,
+@@ -5805,6 +5848,10 @@ static const struct hda_fixup alc269_fixups[] = {
+ 		.type = HDA_FIXUP_FUNC,
+ 		.v.func = alc298_fixup_samsung_amp_v2_4_amps
+ 	},
++	[ALC298_FIXUP_SAMSUNG_MAX98390_4_AMPS] = {
++		.type = HDA_FIXUP_FUNC,
++		.v.func = alc298_fixup_samsung_max98390_4_amps
++	},
+ 	[ALC298_FIXUP_LG_GRAM_STYLE_14] = {
+ 		.type = HDA_FIXUP_FUNC,
+ 		.v.func = alc298_fixup_lg_gram_style_14
+@@ -7591,6 +7638,7 @@ static const struct hda_quirk alc269_fixup_tbl[] = {
+ 	SND_PCI_QUIRK(0x144d, 0xc876, "Samsung 730QED (NP730QED-KA2US)", ALC256_FIXUP_SAMSUNG_HEADPHONE_VERY_QUIET),
+ 	SND_PCI_QUIRK(0x144d, 0xca03, "Samsung Galaxy Book2 Pro 360 (NP930QED)", ALC298_FIXUP_SAMSUNG_AMP),
+ 	SND_PCI_QUIRK(0x144d, 0xca06, "Samsung Galaxy Book3 360 (NP730QFG)", ALC298_FIXUP_SAMSUNG_HEADPHONE_VERY_QUIET),
++	SND_PCI_QUIRK(0x144d, 0xca07, "Samsung Galaxy Book4 Pro (NP940XGK)", ALC298_FIXUP_SAMSUNG_MAX98390_4_AMPS),
+ 	SND_PCI_QUIRK(0x144d, 0xc868, "Samsung Galaxy Book2 Pro (NP930XED)", ALC298_FIXUP_SAMSUNG_AMP),
+ 	SND_PCI_QUIRK(0x144d, 0xc870, "Samsung Galaxy Book2 Pro (NP950XED)", ALC298_FIXUP_SAMSUNG_AMP_V2_2_AMPS),
+ 	SND_PCI_QUIRK(0x144d, 0xc872, "Samsung Galaxy Book2 Pro (NP950XEE)", ALC298_FIXUP_SAMSUNG_AMP_V2_2_AMPS),
+@@ -8141,6 +8189,7 @@ static const struct hda_model_fixup alc269_fixup_models[] = {
+ 	{.id = ALC298_FIXUP_SAMSUNG_AMP, .name = "alc298-samsung-amp"},
+ 	{.id = ALC298_FIXUP_SAMSUNG_AMP_V2_2_AMPS, .name = "alc298-samsung-amp-v2-2-amps"},
+ 	{.id = ALC298_FIXUP_SAMSUNG_AMP_V2_4_AMPS, .name = "alc298-samsung-amp-v2-4-amps"},
++	{.id = ALC298_FIXUP_SAMSUNG_MAX98390_4_AMPS, .name = "alc298-samsung-max98390-4-amps"},
+ 	{.id = ALC256_FIXUP_SAMSUNG_HEADPHONE_VERY_QUIET, .name = "alc256-samsung-headphone"},
+ 	{.id = ALC255_FIXUP_XIAOMI_HEADSET_MIC, .name = "alc255-xiaomi-headset"},
+ 	{.id = ALC274_FIXUP_HP_MIC, .name = "alc274-hp-mic-detect"},

@@ -1,0 +1,16 @@
+[Unit]
+Description=Retry Galaxy Book audio DKMS build for the running kernel
+ConditionPathExists=/var/lib/gb4-audio/retry-%v
+ConditionPathExists=/lib/modules/%v/build/include
+ConditionPathExistsGlob=!/lib/modules/%v/updates/dkms/gb4-max98390.ko*
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=6min
+Nice=10
+Environment=DPKG_MAINTSCRIPT_PACKAGE=gb4-audio-dkms
+ExecStart=/usr/sbin/dkms install gb4-audio/0.3 -k %v
+ExecStart=/bin/sh -ec 'if lsinitrd -k %v | grep "snd-hda-codec-alc269.ko" >/dev/null; then update-initramfs -u -k %v; fi'
+ExecStart=-/usr/share/update-notifier/notify-reboot-required
